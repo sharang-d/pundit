@@ -17,17 +17,25 @@ module Pundit
         # Used to build a suitable description for the Pundit `permit` matcher.
         # @api public
         # @param value [String, Proc]
-        # @example
+        # @example With user and record
         #   Pundit::RSpec::Matchers.description = ->(user, record) do
         #     "permit user with role #{user.role} to access record with ID #{record.id}"
+        #   end
+        # @example With user, record, and permissions (for stable test names)
+        #   Pundit::RSpec::Matchers.description = ->(user, record, permissions) do
+        #     "permit #{permissions.map(&:to_s).join(', ')}"
         #   end
         attr_writer :description
 
         # Used to retrieve a suitable description for the Pundit `permit` matcher.
         # @api private
         # @private
-        def description(user, record)
-          return @description.call(user, record) if defined?(@description) && @description.respond_to?(:call)
+        def description(user, record, permissions)
+          if defined?(@description) && @description.respond_to?(:call)
+            return @description.call(user, record) if @description.arity == 2
+
+            return @description.call(user, record, permissions)
+          end
 
           @description
         end
@@ -68,7 +76,7 @@ module Pundit
         end
 
         description do
-          Pundit::RSpec::Matchers.description(user, record) || super()
+          Pundit::RSpec::Matchers.description(user, record, permissions) || super()
         end
 
         if respond_to?(:match_when_negated)
