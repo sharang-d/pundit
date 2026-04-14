@@ -28,7 +28,7 @@ RSpec.describe PostPolicy do
         Pundit::RSpec::Matchers.description = nil
       end
 
-      it "sets a custom matcher description with a Proc" do
+      it "sets a custom matcher description with a Proc that takes user and record" do
         allow(user).to receive(:role).and_return("default_role")
         allow(own_post).to receive(:id).and_return(1)
 
@@ -38,6 +38,15 @@ RSpec.describe PostPolicy do
 
         description = permit(user, own_post).description
         expect(description).to eq("permit user with role default_role to access record with ID 1")
+      end
+
+      it "sets a custom matcher description with a Proc that takes user, record, and permissions" do
+        Pundit::RSpec::Matchers.description = lambda { |_user, _record, permissions|
+          "permit #{permissions.map(&:to_s).join(', ')}"
+        }
+
+        description = permit(user, own_post).description
+        expect(description).to eq("permit update?, show?")
       end
 
       it "sets a custom matcher description with a string" do
